@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VINEET | AI Engineer & Data Scientist</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Spline Viewer -->
+    <script type="module" src="https://unpkg.com/@splinetool/viewer@1.9.54/build/spline-viewer.js"></script>
+
+    <!-- GSAP Core & Plugins -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+    
+    <!-- Lenis Smooth Scroll -->
+    <script src="https://cdn.jsdelivr.net/gh/studio-freight/lenis@1.0.29/bundled/lenis.min.js"></script>
+
+    <!-- Fonts -->
+    <link href="https://api.fontshare.com/v2/css?f[]=clash-display@200,400,500,600,700&f[]=general-sans@200,300,400,500,600&f[]=satoshi@300,400,500,700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        display: ['Clash Display', 'sans-serif'],
+                        sans: ['Satoshi', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        'accent': '#00f2ea', /* Cyan for AI/Data vibe */
+                        'dark-bg': '#030303',
+                        'card-bg': '#0A0A0A'
+                    },
+                    cursor: {
+                        'none': 'none',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #030303;
+            color: #E2E2E2;
+            cursor: none;
+            overflow-x: hidden;
+        }
+        
+        html.lenis {
+            height: auto;
+        }
+        .lenis.lenis-smooth {
+            scroll-behavior: auto;
+        }
+        .lenis.lenis-smooth [data-lenis-prevent] {
+            overscroll-behavior: contain;
+        }
+        .lenis.lenis-stopped {
+            overflow: hidden;
+        }
+
+        /* Neural Network Canvas Layer */
+        #neural-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+            opacity: 0.4;
+        }
+
+        /* Noise Overlay */
+        .noise-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 9000;
+            opacity: 0.03;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+        }
+
+        /* Custom Cursor */
+        .cursor-dot {
+            width: 4px;
+            height: 4px;
+            background-color: #00f2ea;
+            position: fixed;
+            top: 0;
+            left: 0;
+            transform: translate(-50%, -50%);
+            border-radius: 50%;
+            z-index: 9999;
+            pointer-events: none;
+            box-shadow: 0 0 10px #00f2ea;
+        }
+        .cursor-outline {
+            width: 40px;
+            height: 40px;
+            border: 1px solid rgba(0, 242, 234, 0.3);
+            position: fixed;
+            top: 0;
+            left: 0;
+            transform: translate(-50%, -50%);
+            border-radius: 4px; /* Squared off for tech feel */
+            z-index: 9999;
+            pointer-events: none;
+            transition: width 0.2s, height 0.2s, background-color 0.2s, border-radius 0.2s;
+            mix-blend-mode: screen;
+        }
+        .cursor-data-readout {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 10px;
+            color: #00f2ea;
+            z-index: 9998;
+            pointer-events: none;
+            opacity: 0.7;
+        }
+
+        /* Preloader */
+        .preloader {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #000;
+            z-index: 10000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+        }
+        .loader-bar {
+            width: 300px;
+            height: 2px;
+            background: #111;
+            margin-top: 20px;
+            position: relative;
+            overflow: hidden;
+        }
+        .loader-progress {
+            position: absolute;
+            top: 0;
+            left: 0;
+            height: 100%;
+            width: 0%;
+            background: #00f2ea;
+            box-shadow: 0 0 20px #00f2ea;
+        }
+
+        /* Spline Container */
+        #spline-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100vh;
+            z-index: 1;
+            opacity: 0; /* Starts hidden */
+            pointer-events: none; /* Let clicks pass through initially */
+        }
+        
+        /* Scramble Text Effect Class */
+        .scramble-text {
+            display: inline-block;
+        }
+
+        /* Horizontal Scroll Section */
+        .horizontal-section {
+            width: 400%; /* 4 panels wide */
+            height: 100%;
+            display: flex;
+            flex-wrap: nowrap;
+        }
+
+        /* Tech Borders */
+        .tech-border-b {
+            position: relative;
+        }
+        .tech-border-b::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+        }
+
+    </style>
+</head>
+<body class="font-sans antialiased selection:bg-[#00f2ea] selection:text-black">
+
+    <!-- Noise & Overlay -->
+    <div class="noise-overlay"></div>
+    <canvas id="neural-canvas"></canvas>
+
+    <!-- Cursor -->
+    <div class="cursor-dot"></div>
+    <div class="cursor-outline"></div>
+    <div class="cursor-data-readout">
+        COORD: <span id="cursor-x">000</span>:<span id="cursor-y">000</span><br>
+        MEM: <span id="cursor-mem">64GB</span>
+    </div>
+
+    <!-- Preloader -->
+    <div class="preloader">
+        <div class="font-mono text-xs text-[#00f2ea] mb-4 flex gap-2">
+            <span class="animate-pulse">●</span> SYSTEM BOOT SEQUENCE
+        </div>
+        <div class="text-6xl font-display font-bold counter text-white">0%</div>
+        <div class="loader-bar"><div class="loader-progress"></div></div>
+        <div class="mt-4 font-mono text-[10px] text-gray-500">LOADING TENSORFLOW MODELS...</div>
+    </div>
+
+    <!-- Navigation -->
+    <nav id="navbar" class="fixed w-full z-50 px-8 py-6 flex justify-between items-center transition-transform duration-300 mix-blend-difference text-white">
+        <a href="#" class="text-xl font-mono font-bold tracking-tight hover-magnetic scramble-hover flex items-center gap-2" data-value="VINEET.AI">
+            <span class="text-[#00f2ea] text-2xl">⚡</span> VINEET.AI
+        </a>
+        
+        <div class="hidden md:flex items-center gap-12">
+            <div class="text-xs font-mono text-[#00f2ea] opacity-80" id="clock">00:00:00 UTC</div>
+            <div class="flex gap-8 text-sm font-medium font-mono">
+                <a href="#work" class="hover-magnetic nav-link relative group overflow-hidden">
+                    <span class="inline-block transition-transform group-hover:-translate-y-full">[ PROJECTS ]</span>
+                    <span class="absolute top-0 left-0 translate-y-full transition-transform group-hover:translate-y-0 text-[#00f2ea]">[ PROJECTS ]</span>
+                </a>
+                <a href="#about" class="hover-magnetic nav-link relative group overflow-hidden">
+                    <span class="inline-block transition-transform group-hover:-translate-y-full">[ ALGORITHMS ]</span>
+                    <span class="absolute top-0 left-0 translate-y-full transition-transform group-hover:translate-y-0 text-[#00f2ea]">[ ALGORITHMS ]</span>
+                </a>
+                <a href="#contact" class="hover-magnetic nav-link relative group overflow-hidden">
+                    <span class="inline-block transition-transform group-hover:-translate-y-full">[ TERMINAL ]</span>
+                    <span class="absolute top-0 left-0 translate-y-full transition-transform group-hover:translate-y-0 text-[#00f2ea]">[ TERMINAL ]</span>
+                </a>
+            </div>
+        </div>
+
+        <button class="md:hidden text-white hover-magnetic font-mono text-xs">[ MENU ]</button>
+    </nav>
+
+    <!-- Spline Background -->
+    <div id="spline-container">
+        <!-- Kept the original spline as requested, but filtered to look more 'tech' via CSS opacity/canvas overlay -->
+        <spline-viewer url="https://prod.spline.design/J3E-T0yB8wGkC5-x/scene.splinecode"></spline-viewer>
+    </div>
+
+    <main class="relative z-10">
+
+        <!-- Hero Section -->
+        <section class="h-screen w-full flex flex-col justify-center items-center relative pointer-events-none">
+            <div class="text-center z-10 mix-blend-difference text-white">
+                <div class="flex items-center justify-center gap-3 hero-anim opacity-0 translate-y-10 mb-6">
+                    <span class="w-2 h-2 bg-[#00f2ea] rounded-full animate-ping"></span>
+                    <p class="text-xs md:text-sm font-mono text-[#00f2ea] tracking-[0.2em] uppercase">
+                        AI Engineer & Data Scientist
+                    </p>
+                </div>
+                
+                <h1 class="font-display text-7xl md:text-[9vw] font-bold tracking-tighter leading-[0.85] mb-2 overflow-hidden">
+                    <span class="hero-text-reveal block translate-y-full">NEURAL</span>
+                </h1>
+                <h1 class="font-display text-7xl md:text-[9vw] font-bold tracking-tighter leading-[0.85] overflow-hidden">
+                    <span class="hero-text-reveal block translate-y-full text-transparent stroke-text" style="-webkit-text-stroke: 1px rgba(255,255,255,0.5);">ARCHITECT</span>
+                </h1>
+                
+                <div class="mt-16 pointer-events-auto opacity-0 hero-btn-anim">
+                    <a href="#work" class="hover-magnetic inline-flex items-center gap-3 px-8 py-4 border border-[#00f2ea]/30 bg-[#00f2ea]/5 backdrop-blur-md text-white rounded-sm font-mono text-xs transition-all hover:bg-[#00f2ea] hover:text-black group">
+                        <span class="group-hover:translate-x-1 transition-transform">INITIALIZE_PORTFOLIO()</span>
+                    </a>
+                </div>
+            </div>
+
+            <div class="absolute bottom-10 flex justify-between w-full px-12 text-white/50 opacity-0 hero-anim mix-blend-difference">
+                <span class="font-mono text-[10px]">SYSTEM: ONLINE</span>
+                <span class="font-mono text-[10px]">SCROLL TO DECRYPT</span>
+            </div>
+        </section>
+
+        <!-- Horizontal Scroll Section Wrapper -->
+        <div id="work-wrapper" class="relative w-full h-screen overflow-hidden bg-dark-bg z-20 hidden md:block border-t border-white/10">
+            <div class="horizontal-section flex h-full">
+                
+                <!-- Panel 1: Intro to Work -->
+                <div class="w-screen h-full flex items-center justify-center border-r border-white/10 relative flex-shrink-0 bg-dark-bg">
+                    <div class="absolute inset-0 bg-[url('https://grainy-gradients.vercel.app/noise.svg')] opacity-10"></div>
+                    <div class="z-10 text-center">
+                        <h2 class="text-9xl font-display font-bold mb-4 scramble-hover text-white" data-value="MODEL">MODEL</h2>
+                        <h2 class="text-9xl font-display font-bold text-transparent" style="-webkit-text-stroke: 1px #00f2ea;">WEIGHTS</h2>
+                        <div class="mt-8 font-mono text-[#00f2ea] border border-[#00f2ea]/30 px-4 py-2 inline-block rounded-sm">
+                            CASE STUDIES_2024-25
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Panel 2: Project 1 (LLM) -->
+                <div class="w-screen h-full flex items-center justify-center border-r border-white/10 relative flex-shrink-0 px-20 bg-dark-bg">
+                    <div class="grid grid-cols-2 gap-16 items-center w-full max-w-7xl">
+                        <div class="overflow-hidden rounded-sm aspect-[4/3] relative group border border-white/10">
+                            <!-- Matrix/Code Image -->
+                            <img src="https://images.unsplash.com/photo-1620712943543-bcc4688e7485?q=80&w=2565&auto=format&fit=crop" class="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-110 filter saturate-0 group-hover:saturate-100">
+                            <div class="absolute inset-0 bg-[#00f2ea]/10 group-hover:bg-transparent transition-colors duration-500"></div>
+                        </div>
+                        <div>
+                            <span class="text-xs font-mono text-[#00f2ea] mb-4 block">01 / GEN-AI & LLM</span>
+                            <h3 class="text-5xl font-display font-bold mb-6">Sentience-7B</h3>
+                            <p class="text-gray-400 text-lg leading-relaxed mb-8 font-light">
+                                A custom fine-tuned LLaMA-2 model optimized for legal document summarization and semantic analysis. Achieved 94% accuracy on the GLUE benchmark.
+                            </p>
+                            <div class="flex flex-wrap gap-2 mb-8">
+                                <span class="text-[10px] font-mono border border-white/20 px-2 py-1 text-gray-400">PyTorch</span>
+                                <span class="text-[10px] font-mono border border-white/20 px-2 py-1 text-gray-400">HuggingFace</span>
+                                <span class="text-[10px] font-mono border border-white/20 px-2 py-1 text-gray-400">LoRA</span>
+                            </div>
+                            <a href="#" class="text-white border-b border-[#00f2ea] pb-1 hover:text-[#00f2ea] transition-colors font-mono text-xs">VIEW_NOTEBOOK.ipynb</a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Panel 3: Project 2 (Computer Vision) -->
+                <div class="w-screen h-full flex items-center justify-center border-r border-white/10 relative flex-shrink-0 px-20 bg-dark-bg">
+                    <div class="grid grid-cols-2 gap-16 items-center w-full max-w-7xl">
+                        <div class="order-2 overflow-hidden rounded-sm aspect-[4/3] relative group border border-white/10">
+                            <img src="https://images.unsplash.com/photo-1555949963-ff9fe0c870eb?q=80&w=2670&auto=format&fit=crop" class="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-110 filter saturate-0 group-hover:saturate-100">
+                        </div>
+                        <div class="order-1 text-right">
+                            <span class="text-xs font-mono text-[#00f2ea] mb-4 block">02 / COMPUTER VISION</span>
+                            <h3 class="text-5xl font-display font-bold mb-6">NeuroVision</h3>
+                            <p class="text-gray-400 text-lg leading-relaxed mb-8 font-light">
+                                Real-time object detection system for autonomous drone navigation. Utilizes YOLOv8 with a custom CUDA-accelerated inference engine for 60FPS processing.
+                            </p>
+                            <div class="flex flex-wrap gap-2 mb-8 justify-end">
+                                <span class="text-[10px] font-mono border border-white/20 px-2 py-1 text-gray-400">OpenCV</span>
+                                <span class="text-[10px] font-mono border border-white/20 px-2 py-1 text-gray-400">YOLOv8</span>
+                                <span class="text-[10px] font-mono border border-white/20 px-2 py-1 text-gray-400">CUDA</span>
+                            </div>
+                            <a href="#" class="text-white border-b border-[#00f2ea] pb-1 hover:text-[#00f2ea] transition-colors font-mono text-xs">VIEW_REPO</a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Panel 4: Project 3 (Reinforcement Learning) -->
+                <div class="w-screen h-full flex items-center justify-center relative flex-shrink-0 px-20 bg-dark-bg">
+                    <div class="grid grid-cols-2 gap-16 items-center w-full max-w-7xl">
+                        <div class="overflow-hidden rounded-sm aspect-[4/3] relative group border border-white/10">
+                            <img src="https://images.unsplash.com/photo-1642543492481-44e81e3914a7?q=80&w=2670&auto=format&fit=crop" class="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-110 filter saturate-0 group-hover:saturate-100">
+                        </div>
+                        <div>
+                            <span class="text-xs font-mono text-[#00f2ea] mb-4 block">03 / REINFORCEMENT LEARNING</span>
+                            <h3 class="text-5xl font-display font-bold mb-6">AlphaTrade RL</h3>
+                            <p class="text-gray-400 text-lg leading-relaxed mb-8 font-light">
+                                A Deep Q-Network (DQN) agent trained to optimize high-frequency trading strategies in volatile crypto markets. Features automated risk management policies.
+                            </p>
+                            <div class="flex flex-wrap gap-2 mb-8">
+                                <span class="text-[10px] font-mono border border-white/20 px-2 py-1 text-gray-400">TensorFlow</span>
+                                <span class="text-[10px] font-mono border border-white/20 px-2 py-1 text-gray-400">Gym</span>
+                                <span class="text-[10px] font-mono border border-white/20 px-2 py-1 text-gray-400">Pandas</span>
+                            </div>
+                            <a href="#" class="text-white border-b border-[#00f2ea] pb-1 hover:text-[#00f2ea] transition-colors font-mono text-xs">VIEW_PAPER.pdf</a>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Vertical Mobile Work Section -->
+        <section class="md:hidden bg-dark-bg py-24 px-6 relative z-20 border-t border-white/10">
+            <h2 class="text-4xl font-display font-bold mb-12 text-white">Neural Modules</h2>
+            <div class="flex flex-col gap-16">
+                <div class="group">
+                    <div class="aspect-video bg-gray-900 mb-6 overflow-hidden rounded-sm border border-white/10">
+                        <img src="https://images.unsplash.com/photo-1620712943543-bcc4688e7485?q=80&w=2565&auto=format&fit=crop" class="w-full h-full object-cover filter saturate-0">
+                    </div>
+                    <h3 class="text-2xl font-display font-bold text-white">Sentience-7B</h3>
+                    <p class="text-[#00f2ea] text-xs font-mono mt-2">LLM / FINE-TUNING</p>
+                </div>
+                 <div class="group">
+                    <div class="aspect-video bg-gray-900 mb-6 overflow-hidden rounded-sm border border-white/10">
+                        <img src="https://images.unsplash.com/photo-1555949963-ff9fe0c870eb?q=80&w=2670&auto=format&fit=crop" class="w-full h-full object-cover filter saturate-0">
+                    </div>
+                    <h3 class="text-2xl font-display font-bold text-white">NeuroVision</h3>
+                    <p class="text-[#00f2ea] text-xs font-mono mt-2">CV / YOLOv8</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- About / Stack -->
+        <section id="about" class="bg-[#030303] py-32 px-6 md:px-12 relative z-20 border-t border-white/10">
+            <div class="max-w-6xl mx-auto">
+                <div class="reveal-text-trigger relative">
+                    <!-- Decorative element -->
+                    <div class="absolute -left-12 top-0 text-[#00f2ea] text-6xl opacity-20 hidden md:block">{</div>
+                    
+                    <p class="font-display text-3xl md:text-5xl leading-[1.2] text-gray-400">
+                        My goal is to bridge <span class="text-white">human intuition</span> with <span class="text-[#00f2ea]">machine intelligence</span>. I build scalable AI systems that solve complex, real-world problems through data-driven architectures.
+                    </p>
+                </div>
+
+                <div class="mt-24 grid grid-cols-1 md:grid-cols-3 gap-12">
+                    <div class="tech-border-b pb-6">
+                        <h4 class="font-mono text-xs text-[#00f2ea] mb-6">[ EXPERTISE ]</h4>
+                        <ul class="space-y-3 text-sm font-light text-gray-300">
+                            <li class="flex items-center gap-2"><span class="w-1 h-1 bg-[#00f2ea]"></span> Natural Language Processing</li>
+                            <li class="flex items-center gap-2"><span class="w-1 h-1 bg-[#00f2ea]"></span> Computer Vision</li>
+                            <li class="flex items-center gap-2"><span class="w-1 h-1 bg-[#00f2ea]"></span> Predictive Analytics</li>
+                            <li class="flex items-center gap-2"><span class="w-1 h-1 bg-[#00f2ea]"></span> MLOps Pipelines</li>
+                        </ul>
+                    </div>
+                    <div class="tech-border-b pb-6">
+                        <h4 class="font-mono text-xs text-[#00f2ea] mb-6">[ CORE_STACK ]</h4>
+                        <ul class="space-y-3 text-sm font-light text-gray-300">
+                            <li class="flex items-center gap-2"><span class="w-1 h-1 bg-[#00f2ea]"></span> Python / C++</li>
+                            <li class="flex items-center gap-2"><span class="w-1 h-1 bg-[#00f2ea]"></span> PyTorch / TensorFlow</li>
+                            <li class="flex items-center gap-2"><span class="w-1 h-1 bg-[#00f2ea]"></span> AWS SageMaker / GCP</li>
+                            <li class="flex items-center gap-2"><span class="w-1 h-1 bg-[#00f2ea]"></span> Docker / Kubernetes</li>
+                        </ul>
+                    </div>
+                    <div class="tech-border-b pb-6">
+                        <h4 class="font-mono text-xs text-[#00f2ea] mb-6">[ RESEARCH ]</h4>
+                        <ul class="space-y-3 text-sm font-light text-gray-300">
+                            <li class="flex items-center gap-2"><span class="w-1 h-1 bg-[#00f2ea]"></span> Transformer Architectures</li>
+                            <li class="flex items-center gap-2"><span class="w-1 h-1 bg-[#00f2ea]"></span> Reinforcement Learning</li>
+                            <li class="flex items-center gap-2"><span class="w-1 h-1 bg-[#00f2ea]"></span> Generative Adversarial Networks</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Footer -->
+        <footer id="contact" class="bg-[#030303] pt-40 pb-12 px-6 md:px-12 relative z-20 overflow-hidden">
+            <!-- Giant Marquee -->
+            <div class="absolute top-0 left-0 w-full opacity-5 pointer-events-none">
+                <div class="marquee-container text-[12vw] font-mono font-bold whitespace-nowrap leading-none text-[#00f2ea]">
+                    <div class="marquee-content">
+                        INITIATE CONTACT // INITIATE CONTACT // INITIATE CONTACT //
+                    </div>
+                </div>
+            </div>
+
+            <div class="max-w-7xl mx-auto text-center relative z-10">
+                <p class="font-mono text-xs mb-8 text-[#00f2ea] animate-pulse">[ STATUS: OPEN FOR COLLABORATION ]</p>
+                <a href="mailto:vineet@ai.dev" class="hover-magnetic scramble-hover inline-block font-display text-[8vw] leading-none font-bold hover:text-[#00f2ea] transition-colors text-white" data-value="VINEET@AI.DEV">
+                    VINEET@AI.DEV
+                </a>
+            </div>
+
+            <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-end gap-8 font-mono text-xs text-gray-600 mt-32 border-t border-white/10 pt-8">
+                <div class="flex flex-col gap-2">
+                    <span>LOCATION: UNKNOWN_PROXY</span>
+                    <span id="footer-time">00:00:00</span>
+                </div>
+                <div class="flex gap-8 text-[#00f2ea]">
+                    <a href="#" class="hover:text-white transition-colors">[ GITHUB ]</a>
+                    <a href="#" class="hover:text-white transition-colors">[ HUGGINGFACE ]</a>
+                    <a href="#" class="hover:text-white transition-colors">[ KAGGLE ]</a>
+                    <a href="#" class="hover:text-white transition-colors">[ LINKEDIN ]</a>
+                </div>
+            </div>
+        </footer>
+
+    </main>
+
+    <script>
+        // --- 1. LENIS SMOOTH SCROLL ---
+        const lenis = new Lenis({
+            duration: 1.2,
+            easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+            direction: 'vertical',
+            smooth: true,
+        });
+        function raf(time) {
+            lenis.raf(time);
+            requestAnimationFrame(raf);
+        }
+        requestAnimationFrame(raf);
+        gsap.registerPlugin(ScrollTrigger);
+
+        // --- 2. NEURAL NETWORK CANVAS BACKGROUND ---
+        const canvas = document.getElementById('neural-canvas');
+        const ctx = canvas.getContext('2d');
+        let width, height;
+        let particles = [];
+        
+        // Mouse tracking for particles
+        let mouseX = 0;
+        let mouseY = 0;
+        
+        function resize() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        class Particle {
+            constructor() {
+                this.x = Math.random() * width;
+                this.y = Math.random() * height;
+                this.vx = (Math.random() - 0.5) * 0.5;
+                this.vy = (Math.random() - 0.5) * 0.5;
+                this.size = Math.random() * 2;
+            }
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                if (this.x < 0 || this.x > width) this.vx *= -1;
+                if (this.y < 0 || this.y > height) this.vy *= -1;
+            }
+            draw() {
+                ctx.fillStyle = 'rgba(0, 242, 234, 0.5)';
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        for (let i = 0; i < 60; i++) particles.push(new Particle());
+
+        function animateCanvas() {
+            ctx.clearRect(0, 0, width, height);
+            
+            particles.forEach(p => {
+                p.update();
+                p.draw();
+                
+                // Connect particles to each other
+                particles.forEach(p2 => {
+                    const dx = p.x - p2.x;
+                    const dy = p.y - p2.y;
+                    const dist = Math.sqrt(dx * dx + dy * dy);
+                    if (dist < 100) {
+                        ctx.strokeStyle = `rgba(0, 242, 234, ${0.1 * (1 - dist/100)})`;
+                        ctx.lineWidth = 0.5;
+                        ctx.beginPath();
+                        ctx.moveTo(p.x, p.y);
+                        ctx.lineTo(p2.x, p2.y);
+                        ctx.stroke();
+                    }
+                });
+
+                // Connect to mouse
+                const dx = p.x - mouseX;
+                const dy = p.y - mouseY;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+                if (dist < 150) {
+                    ctx.strokeStyle = `rgba(0, 242, 234, ${0.2 * (1 - dist/150)})`;
+                    ctx.beginPath();
+                    ctx.moveTo(p.x, p.y);
+                    ctx.lineTo(mouseX, mouseY);
+                    ctx.stroke();
+                }
+            });
+            requestAnimationFrame(animateCanvas);
+        }
+        animateCanvas();
+
+
+        // --- 3. ADVANCED PRELOADER & TEXT DECRYPTION ---
+        const counterElement = document.querySelector('.counter');
+        const loaderProgress = document.querySelector('.loader-progress');
+        let count = 0;
+        
+        function updateLoader() {
+            count += Math.floor(Math.random() * 5) + 2; 
+            if (count > 100) count = 100;
+            
+            counterElement.innerText = count + "%";
+            loaderProgress.style.width = count + "%";
+
+            if (count < 100) {
+                requestAnimationFrame(updateLoader);
+            } else {
+                // Exit Animation
+                const tl = gsap.timeline();
+                tl.to('.preloader', { yPercent: -100, duration: 1.2, ease: "power4.inOut", delay: 0.2 })
+                .to('#spline-container', { opacity: 0.8, duration: 1.5 }, "-=0.8") // Lower opacity for background feel
+                .to('.hero-text-reveal', { y: 0, duration: 1.5, stagger: 0.2, ease: "power4.out" }, "-=1")
+                .to('.hero-anim', { opacity: 1, duration: 1 }, "-=1")
+                .to('.hero-btn-anim', { opacity: 1, duration: 1 }, "-=0.8");
+            }
+        }
+        setTimeout(updateLoader, 500);
+
+
+        // --- 4. HORIZONTAL SCROLL (Desktop) ---
+        if (window.innerWidth > 768) {
+            const sections = gsap.utils.toArray(".horizontal-section div.w-screen");
+            gsap.to(sections, {
+                xPercent: -100 * (sections.length - 1),
+                ease: "none",
+                scrollTrigger: {
+                    trigger: "#work-wrapper",
+                    pin: true,
+                    scrub: 1,
+                    snap: 1 / (sections.length - 1),
+                    end: () => "+=" + document.querySelector(".horizontal-section").offsetWidth
+                }
+            });
+        }
+
+
+        // --- 5. DATA SCRAMBLE EFFECT (Binary/Code style) ---
+        const chars = "01[]_<>!@#$%^&*";
+        document.querySelectorAll(".scramble-hover").forEach(element => {
+            element.addEventListener("mouseover", event => {
+                let iteration = 0;
+                const originalText = event.target.dataset.value; 
+                clearInterval(event.target.interval);
+                
+                event.target.interval = setInterval(() => {
+                    event.target.innerText = originalText
+                        .split("")
+                        .map((letter, index) => {
+                            if(index < iteration) {
+                                return originalText[index];
+                            }
+                            return chars[Math.floor(Math.random() * chars.length)]
+                        })
+                        .join("");
+                    
+                    if(iteration >= originalText.length){ 
+                        clearInterval(event.target.interval);
+                    }
+                    iteration += 1 / 3;
+                }, 30);
+            });
+        });
+
+
+        // --- 6. TECH CURSOR ---
+        const cursorDot = document.querySelector('.cursor-dot');
+        const cursorOutline = document.querySelector('.cursor-outline');
+        const cursorXText = document.getElementById('cursor-x');
+        const cursorYText = document.getElementById('cursor-y');
+        
+        window.addEventListener("mousemove", (e) => {
+            mouseX = e.clientX;
+            mouseY = e.clientY;
+            
+            gsap.to(cursorDot, { x: e.clientX, y: e.clientY, duration: 0.1 });
+            gsap.to(cursorOutline, { x: e.clientX, y: e.clientY, duration: 0.2 });
+            
+            // Update Coordinate Text
+            cursorXText.innerText = e.clientX.toString().padStart(3, '0');
+            cursorYText.innerText = e.clientY.toString().padStart(3, '0');
+        });
+
+        // Hover Interactions
+        document.querySelectorAll('.hover-magnetic').forEach(el => {
+            el.addEventListener('mousemove', (e) => {
+                const rect = el.getBoundingClientRect();
+                const x = e.clientX - rect.left - rect.width / 2;
+                const y = e.clientY - rect.top - rect.height / 2;
+                gsap.to(el, { x: x * 0.5, y: y * 0.5, duration: 0.3 });
+                // Square cursor change
+                gsap.to(cursorOutline, { width: 60, height: 60, borderRadius: 0, backgroundColor: 'rgba(0,242,234,0.1)', duration: 0.3 });
+            });
+            el.addEventListener('mouseleave', () => {
+                gsap.to(el, { x: 0, y: 0, duration: 0.3 });
+                gsap.to(cursorOutline, { width: 40, height: 40, borderRadius: 4, backgroundColor: 'transparent', duration: 0.3 });
+            });
+        });
+
+        // --- 7. CLOCK ---
+        setInterval(() => {
+            const now = new Date();
+            document.getElementById('clock').innerText = now.toISOString().split('T')[1].split('.')[0] + " UTC";
+            document.getElementById('footer-time').innerText = now.toISOString().split('T')[1].split('.')[0];
+        }, 1000);
+
+    </script>
+</body>
+</html>
